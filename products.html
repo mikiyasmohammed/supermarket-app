@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ዕቃዎች Products</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f3f8f2;--card:#fff;--ink:#14281c;--g:#17603a;--y:#ffc83d;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--g);color:#fff;padding:16px;font-size:22px;font-weight:700}
+main{padding:12px;max-width:600px;margin:auto}
+#net{background:var(--y);color:#14281c;padding:12px;border-radius:8px;margin-bottom:12px}
+input,button{font:inherit;width:100%;padding:12px;margin:4px 0;border-radius:8px;border:1px solid #9ab5a2}
+button{background:var(--g);color:#fff;border:0;font-weight:700}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.item{background:var(--card);border-radius:12px;overflow:hidden;border-bottom:4px solid var(--y);text-align:center;padding-bottom:8px}
+.pic{height:110px;display:flex;align-items:center;justify-content:center;font-size:64px}
+.pic img{width:100%;height:100%;object-fit:cover}
+.item button{width:auto;background:none;color:#a32020;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>🛒 ዕቃዎች · Products</header>
+<main>
+<div id="net" hidden>ኢንተርኔት የለም። ውስጡን ለማየት ኢንተርኔት ያብሩ። (No internet)</div>
+<div id="app">
+<input id="name" placeholder="የዕቃ ስም (ለምሳሌ ቲማቲም)">
+<input id="price" type="number" inputmode="decimal" placeholder="ዋጋ (ብር)">
+<label>ፎቶ (ካለ)<input id="photo" type="file" accept="image/*"></label>
+<button id="add">ዕቃ ጨምር</button>
+<div id="list"></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const icons=[['ቲማቲም|tomato','🍅'],['ሽንኩርት|onion','🧅'],['ድንች|potato','🥔'],['ካሮት|carrot','🥕'],['ሙዝ|banana','🍌'],['ብርቱካን|orange','🍊'],['ዳቦ|bread','🍞'],['ወተት|milk','🥛'],['እንቁላል|egg','🥚'],['ስጋ|meat','🥩'],['ሩዝ|rice','🍚'],['ውሃ|water','💧'],['ዘይት|oil','🫗'],['ስኳር|sugar','🍬'],['ቡና|coffee','☕'],['ሳሙና|soap','🧼'],['በርበሬ|pepper','🌶️']];
+const icon=n=>(icons.find(([k])=>new RegExp(k,'i').test(n))||[,'📦'])[1];
+let items=[];
+try{items=JSON.parse(localStorage.getItem('products'))||[]}catch(e){}
+function save(){try{localStorage.setItem('products',JSON.stringify(items));return true}catch(e){alert('ማስቀመጫው ሞልቷል');return false}}
+function draw(){
+  $('list').textContent='';
+  items.forEach((p,i)=>{
+    const c=document.createElement('div');c.className='item';
+    const pic=document.createElement('div');pic.className='pic';
+    if(p.img){const im=new Image();im.src=p.img;im.alt=p.name;pic.append(im)}else pic.textContent=icon(p.name);
+    const n=document.createElement('b');n.textContent=p.name;
+    const pr=document.createElement('div');pr.textContent=p.price+' ብር';
+    const d=document.createElement('button');d.textContent='አጥፋ';
+    d.onclick=()=>{if(confirm(p.name+' ይጥፋ?')){items.splice(i,1);save();draw()}};
+    c.append(pic,n,pr,d);$('list').append(c);
+  });
+}
+async function shrink(file){
+  const b=await createImageBitmap(file),s=Math.min(1,300/Math.max(b.width,b.height));
+  const cv=document.createElement('canvas');cv.width=b.width*s;cv.height=b.height*s;
+  cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',.7);
+}
+$('add').onclick=async()=>{
+  const name=$('name').value.trim(),price=$('price').value;
+  if(!name||!price)return alert('ስምና ዋጋ ያስገቡ');
+  const f=$('photo').files[0];
+  items.push({name,price,img:f?await shrink(f):''});
+  if(!save())items.pop();
+  else $('name').value=$('price').value=$('photo').value='';
+  draw();
+};
+function net(){$('net').hidden=navigator.onLine;$('app').hidden=!navigator.onLine}
+addEventListener('online',net);addEventListener('offline',net);
+net();draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
